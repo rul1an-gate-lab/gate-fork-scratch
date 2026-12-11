@@ -1,0 +1,10 @@
+name: ci
+on:
+  pull_request:
+  merge_group:
+permissions: {}
+jobs:
+  ci:
+    runs-on: ubuntu-latest
+    steps:
+      - run: echo "event=$GITHUB_EVENT_NAME ref=$GITHUB_REF sha=$GITHUB_SHA head_ref=${GITHUB_HEAD_REF:-} base_ref=${GITHUB_BASE_REF:-}"

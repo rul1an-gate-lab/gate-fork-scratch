@@ -1,0 +1,28 @@
+name: write-state
+on:
+  push:
+    branches: [main]
+permissions: {}
+concurrency:
+  group: gate-state
+  cancel-in-progress: false
+jobs:
+  write:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - name: Push the state ref with a contents-write token
+        env:
+          GH_TOKEN: ${{ github.token }}
+          MODE: normal
+          MAIN_SHA: ${{ github.sha }}
+        run: |
+          set -u
+          git init -q work && cd work
+          auth=$(printf "x-access-token:%s" "$GH_TOKEN" | base64 -w0)
+          git config http.https://github.com/.extraheader "AUTHORIZATION: basic $auth"
+          git remote add origin "https://github.com/$GITHUB_REPOSITORY.git"
+          git fetch -q --depth=1 origin "$GITHUB_SHA"
+          git show FETCH_HEAD:scripts/write_state.sh > ../write_state.sh
+          bash ../write_state.sh

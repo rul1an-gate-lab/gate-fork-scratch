@@ -1,0 +1,28 @@
+name: writer-probe
+on:
+  workflow_dispatch:
+    inputs:
+      since:
+        description: "main sha before the merges under test"
+        required: true
+permissions: {}
+jobs:
+  find:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pull-requests: read
+    steps:
+      - name: Map each main commit to its PR with the job token
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SINCE: ${{ inputs.since }}
+        run: |
+          set -u
+          git init -q w && cd w
+          auth=$(printf "x-access-token:%s" "$GH_TOKEN" | base64 -w0)
+          git config http.https://github.com/.extraheader "AUTHORIZATION: basic $auth"
+          git remote add origin "https://github.com/$GITHUB_REPOSITORY.git"
+          git fetch -q --depth=1 origin "$GITHUB_SHA"
+          git show FETCH_HEAD:scripts/find_prs.sh > ../find_prs.sh
+          bash ../find_prs.sh
